@@ -3,7 +3,7 @@ description: |
   SCTransform normalization for raw UMI counts with AnnData support.
   An optional CuPy backend accelerates dispersion fitting.
 project_home: https://github.com/Bowen-Man/SCTpy
-documentation_home: https://github.com/Bowen-Man/SCTpy/blob/main/docs/API.md
+documentation_home: https://github.com/Bowen-Man/SCTpy#readme
 inventory: null
 install:
   pypi: sctpy
