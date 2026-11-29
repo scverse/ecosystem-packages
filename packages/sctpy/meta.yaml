@@ -1,0 +1,20 @@
+name: SCTpy
+description: |
+  SCTransform normalization for raw UMI counts with AnnData support.
+  An optional CuPy backend accelerates dispersion fitting.
+project_home: https://github.com/Bowen-Man/SCTpy
+documentation_home: https://github.com/Bowen-Man/SCTpy/blob/main/docs/API.md
+inventory: null
+install:
+  pypi: sctpy
+primary_category: scRNA-seq
+tags:
+  - preprocessing
+  - probabilistic modeling
+  - GPU acceleration
+language: Python
+license: MIT
+contact:
+  - Bowen-Man
+test_command: python -m pip install ".[test,anndata,benchmark]" && python -m pytest
+category: ecosystem
