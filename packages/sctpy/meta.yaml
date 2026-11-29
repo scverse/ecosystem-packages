@@ -6,7 +6,7 @@ project_home: https://github.com/Bowen-Man/SCTpy
 documentation_home: https://github.com/Bowen-Man/SCTpy#readme
 inventory: null
 install:
-  pypi: sctpy
+  pypi: sct-python
 primary_category: scRNA-seq
 tags:
   - preprocessing
