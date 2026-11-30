@@ -481,7 +481,7 @@ class Checker:
         # order: first core packages by `core-order.yml`, then ecosystem packages alphabetically
         ranks, errors[self.core_order_file.name] = core_ranks(self.core_order_file, pkgs)
         for e in errors[self.core_order_file.name]:
-            log.error(e)
+            log.error(e, extra={"file": self.core_order_file})
         order = sorted(pkgs, key=lambda p: (ranks.get(p, len(ranks)), p.casefold(), p))
         return errors, [pkgs[pkg_id] for pkg_id in order]
 
@@ -495,7 +495,7 @@ class Checker:
             jsonschema.validate(tmp_meta, self.schema)
         except jsonschema.ValidationError as e:
             msg = f"{pkg_id}: Failed to validate meta.yaml: {e}"
-            log.error(msg)
+            log.error(msg, extra={"file": meta_file})
             pkg_errors.append(ValidationError(msg))
 
         # Check logo (if available) and make path relative to root of registry
@@ -504,7 +504,7 @@ class Checker:
             try:
                 check_image(img_path)
             except ValidationError as e:
-                log.error(e)
+                log.error(e, extra={"file": meta_file})
                 pkg_errors.append(e)
             tmp_meta["logo"] = str(img_path)
 
@@ -513,7 +513,7 @@ class Checker:
             try:
                 await check
             except ValidationError as e:
-                log.error(e)
+                log.error(e, extra={"file": meta_file})
                 pkg_errors.append(e)
 
         if version := self.released_version(tmp_meta):

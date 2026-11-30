@@ -23,7 +23,7 @@ bindings:
     url: https://anndatar.scverse.org/
   - language: Rust
     name: anndata-rs
-    url: https://scverse.org/anndata-rs/
+    url: https://anndata-rs.readthedocs.io/
 contact:
   - flying-sheep
   - ilan-gold
