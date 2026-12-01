@@ -13,7 +13,6 @@ install:
   pypi: thyra
 primary_category: Spatial
 tags:
-  - mass spectrometry imaging
   - imaging
   - file formats
   - interoperability
