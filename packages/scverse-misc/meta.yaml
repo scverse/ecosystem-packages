@@ -2,7 +2,7 @@ name: scverse-misc
 description: |
   Miscellaneous utility code used by scverse packages
 project_home: https://github.com/scverse/scverse-misc
-documentation_home: https://scverse-misc.readthedocs.io/
+documentation_home: https://misc.scverse.org/
 install:
   pypi: scverse-misc
   conda: conda-forge::scverse-misc
