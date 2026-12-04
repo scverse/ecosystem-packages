@@ -7,7 +7,7 @@ description: |
   if available.
 project_home: https://github.com/scverse/squidpy
 documentation_home: https://squidpy.scverse.org/
-tutorials_home: https://squidpy.readthedocs.io/page/notebooks/tutorials/
+tutorials_home: https://squidpy.scverse.org/page/notebooks/tutorials/
 publications:
   - 10.1038/s41592-021-01358-2
 install:
