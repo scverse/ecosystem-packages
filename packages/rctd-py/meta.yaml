@@ -2,8 +2,8 @@ name: rctd-py
 description: |
   rctd-py is a GPU-accelerated PyTorch reimplementation of RCTD (Robust Cell Type Decomposition, Cable et al. 2022;
   the R package spacexr) that decomposes spatial transcriptomics spots or cells into cell-type proportions using an
-  annotated single-cell reference, in full, doublet and multi mode. It gives the same calls as R spacexr wherever both
-  pick the same sigma, runs 10-57x faster than R in doublet mode on one GPU (NVIDIA L40S), reads AnnData and
+  annotated single-cell reference, in full, doublet and multi mode. It matches R spacexr calls wherever both pick the
+  same sigma, accelerates fits with fused Triton GPU kernels and optional Numba CPU kernels, reads AnnData and
   SpatialData, and writes its results back into the AnnData.
 project_home: https://github.com/p-gueguen/rctd-py
 documentation_home: https://rctd-py.readthedocs.io/
@@ -25,5 +25,5 @@ contact:
   - p-gueguen
 logo: logo.png
 test_command: |
-  pip install ".[dev]" && pytest -m "not slow"
+  pip install ".[dev,cpu]" && pytest -m "not slow"
 category: ecosystem
