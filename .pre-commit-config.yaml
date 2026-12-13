@@ -18,7 +18,7 @@ repos:
       - id: trailing-whitespace
       - id: check-case-conflict
   - repo: https://github.com/rbubley/mirrors-prettier
-    rev: v3.10.1
+    rev: v3.10.2
     hooks:
       - id: prettier
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
@@ -57,7 +57,7 @@ repos:
       - id: ruff-format
         files: ^scripts/.*$
   - repo: https://github.com/tox-dev/pyproject-fmt
-    rev: v2.31.2
+    rev: v2.31.4
     hooks:
       - id: pyproject-fmt
   - repo: https://github.com/camptocamp/jsonschema-gentypes
