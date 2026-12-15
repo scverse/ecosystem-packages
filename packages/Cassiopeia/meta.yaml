@@ -7,7 +7,7 @@ description: |
   directly on TreeData objects.
 project_home: https://github.com/YosefLab/Cassiopeia
 documentation_home: https://cassiopeia-lineage.readthedocs.io/
-tutorials_home: https://cassiopeia-lineage.readthedocs.io/en/stable/user_guide.html
+tutorials_home: https://cassiopeia-lineage.readthedocs.io/page/user_guide.html
 publications:
   - 10.1186/s13059-020-02000-8
 install:
