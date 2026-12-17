@@ -73,6 +73,7 @@
 - url: https://github.com/greenelab/single_translator_VAE
 - url: https://github.com/grst/karttapullautin2tiles
 - url: https://github.com/grst/spatialdata-plot
+- url: https://github.com/harryhaller001/anndata-fcs
 - url: https://github.com/icbi-lab/atlas_protocol
 - url: https://github.com/icbi-lab/shears
 - url: https://github.com/ilia-kats/PolarbearPlus
@@ -89,6 +90,7 @@
 - url: https://github.com/lucas-diedrich/bpca
 - url: https://github.com/lucas-diedrich/mulink
 - url: https://github.com/lucas-diedrich/sccoral
+- url: https://github.com/lueckenlab/metricscape
 - url: https://github.com/lueckenlab/patpy
 - url: https://github.com/lueckenlab/scAtlasTb-py
 - url: https://github.com/macwiatrak/BacBench
@@ -117,6 +119,8 @@
 - url: https://github.com/rushin682/spatialbatch
 - url: https://github.com/rushin682/spatialstream
 - url: https://github.com/saeyslab/FlowSOM_Python
+- url: https://github.com/saeyslab/nichenetpy
+- url: https://github.com/saeyslab/scantropy
 - url: https://github.com/saezlab/mc-astra
 - url: https://github.com/scverse-bot/spatialdata-db
 - url: https://github.com/scverse/PyDESeq2
@@ -175,6 +179,7 @@
 - url: https://github.com/theislab/geome
 - url: https://github.com/theislab/lamin_dataloader
 - url: https://github.com/theislab/mapqc
+- url: https://github.com/theislab/modelbinder
 - url: https://github.com/theislab/multigrate
 - url: https://github.com/theislab/multimil
 - url: https://github.com/theislab/scConcept
