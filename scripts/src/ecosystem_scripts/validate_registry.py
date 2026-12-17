@@ -14,13 +14,14 @@ from dataclasses import KW_ONLY, dataclass, field
 from importlib.resources import files
 from pathlib import Path
 from textwrap import dedent
-from typing import TYPE_CHECKING, cast, override
+from typing import TYPE_CHECKING, Literal, cast, override
 
-import httpx
+import httpx2
 import jsonschema
 import yaml
-from httpx_limiter import AbstractRateLimiterRepository, AsyncMultiRateLimitedTransport, Rate
+from httpx_limiter import Rate
 from httpx_limiter.aiolimiter import AiolimiterAsyncLimiter
+from httpx_limiter.httpx2 import AbstractRateLimiterRepository, AsyncMultiRateLimitedTransport
 from httpx_retries import Retry, RetryTransport
 from PIL import Image
 
@@ -52,7 +53,7 @@ RE_RTD = re.compile(
 class HTTPValidator[E = str]:
     """Validate HTTP URLs."""
 
-    client: httpx.AsyncClient
+    client: httpx2.AsyncClient
     _: KW_ONLY
     validated: set[E] = field(default_factory=set)
 
@@ -91,7 +92,7 @@ class LinkChecker(HTTPValidator):
             msg = f"{self.name}:{context}: URL {url} is not reachable: {e}"
             raise ValidationError(msg) from e
 
-        if response.status_code != httpx.codes.OK:
+        if response.status_code != httpx2.codes.OK:
             msg = f"{self.name}:{context}: URL {url} is not reachable (error {response.status_code}). "
             raise ValidationError(msg)
 
@@ -143,7 +144,7 @@ class InventoryChecker(HTTPValidator):
             except Exception as e:
                 log.debug(f"inventory:{context}: {url} is not reachable: {e}")
                 continue
-            if response.status_code == httpx.codes.OK:
+            if response.status_code == httpx2.codes.OK:
                 # `/page/` redirects to whichever version the project currently serves, so follow it.
                 # Any other URL is kept as written, or a redirect stub could downgrade it to http://.
                 resolved = str(response.url) if url.endswith("/page/objects.inv") else url
@@ -191,7 +192,7 @@ class GitHubUserValidator(HTTPValidator):
             msg = f"{context}: Failed to validate GitHub users {unvalidated!r}: {e}"
             raise ValidationError(msg) from e
 
-        if response.status_code != httpx.codes.OK:
+        if response.status_code != httpx2.codes.OK:
             msg = f"{context}: Failed to validate GitHub users {unvalidated!r} (error {response.status_code})"
             raise ValidationError(msg)
 
@@ -230,10 +231,10 @@ class PyPIValidator(HTTPValidator):
             msg = f"{context}: Failed to validate PyPI package {package_name!r}: {e}"
             raise ValidationError(msg) from e
 
-        if response.status_code == httpx.codes.NOT_FOUND:
+        if response.status_code == httpx2.codes.NOT_FOUND:
             msg = f"{context}: PyPI package {package_name!r} does not exist"
             raise ValidationError(msg)
-        if response.status_code != httpx.codes.OK:
+        if response.status_code != httpx2.codes.OK:
             msg = f"{context}: Failed to validate PyPI package {package_name!r} (error {response.status_code})"
             raise ValidationError(msg)
 
@@ -274,10 +275,10 @@ class CondaValidator(HTTPValidator):
             msg = f"{context}: Failed to validate Conda package '{package_spec}': {e}"
             raise ValidationError(msg) from e
 
-        if response.status_code == httpx.codes.NOT_FOUND:
+        if response.status_code == httpx2.codes.NOT_FOUND:
             msg = f"{context}: Conda package '{package_spec}' does not exist"
             raise ValidationError(msg)
-        if response.status_code != httpx.codes.OK:
+        if response.status_code != httpx2.codes.OK:
             msg = f"{context}: Failed to validate Conda package '{package_spec}' (error {response.status_code})"
             raise ValidationError(msg)
 
@@ -311,10 +312,10 @@ class CRANValidator(HTTPValidator):
             msg = f"{context}: Failed to validate CRAN package '{package_name}': {e}"
             raise ValidationError(msg) from e
 
-        if response.status_code == httpx.codes.NOT_FOUND:
+        if response.status_code == httpx2.codes.NOT_FOUND:
             msg = f"{context}: CRAN package '{package_name}' does not exist"
             raise ValidationError(msg)
-        if response.status_code != httpx.codes.OK:
+        if response.status_code != httpx2.codes.OK:
             msg = f"{context}: Failed to validate CRAN package '{package_name}' (error {response.status_code})"
             raise ValidationError(msg)
 
@@ -322,7 +323,9 @@ class CRANValidator(HTTPValidator):
         log.info(f"Validated CRAN package for {context}: {package_name} {self.versions[package_name]}")
 
 
-BIOC_VIEWS_URL = "https://bioconductor.org/packages/release/bioc/VIEWS"
+BIOC_VIEWS_URLS: Mapping[Literal["release", "devel"], str] = {
+    channel: f"https://bioconductor.org/packages/{channel}/bioc/VIEWS" for channel in ("release", "devel")
+}
 RE_BIOC_VERSION = re.compile(r"^Package: (\S+)\nVersion: (\S+)$", re.MULTILINE)
 
 
@@ -343,22 +346,32 @@ class BioconductorValidator(HTTPValidator):
             Context information for error messages (e.g., file being validated)
         """
         if not self.versions:
-            # Bioconductor publishes every package and version in one DCF file, so this is one request for all of them.
-            try:
-                response = await self.client.get(BIOC_VIEWS_URL)
-            except httpx.HTTPError as e:
-                msg = f"{context}: Failed to fetch the Bioconductor package list: {e}"
-                raise ValidationError(msg) from e
-            if response.status_code != httpx.codes.OK:
-                msg = f"{context}: Failed to fetch the Bioconductor package list (error {response.status_code})"
-                raise ValidationError(msg)
-            self.versions = dict(RE_BIOC_VERSION.findall(response.text))
+            vs_r, vs_d = await asyncio.gather(
+                self.load_versions(context, channel="release"),
+                self.load_versions(context, channel="devel"),
+            )
+            self.versions = vs_r | vs_d
 
         if package_name not in self.versions:
             msg = f"{context}: Bioconductor package '{package_name}' does not exist"
             raise ValidationError(msg)
 
         log.info(f"Validated Bioconductor package for {context}: {package_name} {self.versions[package_name]}")
+
+    async def load_versions(self, context: str, *, channel: Literal["release", "devel"]) -> dict[str, str]:
+        """Load all package versions.
+
+        Bioconductor publishes every package and version in one DCF file, so this needs one request.
+        """
+        try:
+            response = await self.client.get(BIOC_VIEWS_URLS[channel])
+        except httpx2.HTTPError as e:
+            msg = f"{context}: Failed to fetch the Bioconductor {channel} package list: {e}"
+            raise ValidationError(msg) from e
+        if response.status_code != httpx2.codes.OK:
+            msg = f"{context}: Failed to fetch the Bioconductor {channel} package list (error {response.status_code})"
+            raise ValidationError(msg)
+        return dict(RE_BIOC_VERSION.findall(response.text))
 
 
 def check_image(img_path: Path) -> None:
@@ -382,15 +395,16 @@ def check_image(img_path: Path) -> None:
 
 
 class DomainBasedRateLimiterRepository(AbstractRateLimiterRepository):
-    """Apply different rate limits based on the domain being requested."""
+    """Apply separate rate limits per domain, shared across subdomains (e.g. all of `*.readthedocs.io`)."""
 
     @override
-    def get_identifier(self, request: httpx.Request) -> str:
-        return request.url.host
+    def get_identifier(self, request: httpx2.Request) -> str:
+        # shortcut: last two labels, so `*.co.uk`-style hosts would share one limit; fine for the hosts we check
+        return ".".join(request.url.host.rsplit(".", 2)[-2:])
 
     @override
-    def create(self, request: httpx.Request) -> AiolimiterAsyncLimiter:
-        return AiolimiterAsyncLimiter.create(Rate.create(magnitude=25))
+    def create(self, request: httpx2.Request) -> AiolimiterAsyncLimiter:
+        return AiolimiterAsyncLimiter.create(Rate.create(magnitude=10))
 
 
 def core_ranks(
@@ -422,13 +436,13 @@ class Checker:
         self.core_order_file = self.registry_dir.parent / "core-order.yml"
 
         # Create HTTP client with retry configuration using httpx_retries transport
-        transport: httpx.AsyncBaseTransport = AsyncMultiRateLimitedTransport.create(
+        transport: httpx2.AsyncBaseTransport = AsyncMultiRateLimitedTransport.create(
             repository=DomainBasedRateLimiterRepository()
         )
         transport = RetryTransport(transport, Retry(total=3, backoff_factor=2))
         # ReadTheDocs blocks requests with the default httpx user-agent; use a browser UA so
         # that link checks reflect what a human visitor would actually experience.
-        self.client = httpx.AsyncClient(
+        self.client = httpx2.AsyncClient(
             follow_redirects=True,
             timeout=30.0,
             transport=transport,
@@ -440,6 +454,7 @@ class Checker:
         self.check_home = LinkChecker(self.client, name="home")
         self.check_docs = LinkChecker(self.client, name="docs")
         self.check_tutorial = LinkChecker(self.client, name="tutorial")
+        self.check_binding = LinkChecker(self.client, name="binding")
         self.check_inventory = InventoryChecker(self.client)
 
         self.check_gh_users = GitHubUserValidator(self.client, self.github_token)
@@ -466,7 +481,7 @@ class Checker:
         # order: first core packages by `core-order.yml`, then ecosystem packages alphabetically
         ranks, errors[self.core_order_file.name] = core_ranks(self.core_order_file, pkgs)
         for e in errors[self.core_order_file.name]:
-            log.error(e)
+            log.error(e, extra={"file": self.core_order_file})
         order = sorted(pkgs, key=lambda p: (ranks.get(p, len(ranks)), p.casefold(), p))
         return errors, [pkgs[pkg_id] for pkg_id in order]
 
@@ -480,7 +495,7 @@ class Checker:
             jsonschema.validate(tmp_meta, self.schema)
         except jsonschema.ValidationError as e:
             msg = f"{pkg_id}: Failed to validate meta.yaml: {e}"
-            log.error(msg)
+            log.error(msg, extra={"file": meta_file})
             pkg_errors.append(ValidationError(msg))
 
         # Check logo (if available) and make path relative to root of registry
@@ -489,7 +504,7 @@ class Checker:
             try:
                 check_image(img_path)
             except ValidationError as e:
-                log.error(e)
+                log.error(e, extra={"file": meta_file})
                 pkg_errors.append(e)
             tmp_meta["logo"] = str(img_path)
 
@@ -498,7 +513,7 @@ class Checker:
             try:
                 await check
             except ValidationError as e:
-                log.error(e)
+                log.error(e, extra={"file": meta_file})
                 pkg_errors.append(e)
 
         if version := self.released_version(tmp_meta):
@@ -529,6 +544,8 @@ class Checker:
         yield self.check_docs(tmp_meta["documentation_home"], pkg_id)
         if url := tmp_meta.get("tutorials_home"):
             yield self.check_tutorial(url, pkg_id)
+        for binding in tmp_meta.get("bindings", []):
+            yield self.check_binding(binding["url"], pkg_id)
         if candidates := inventory_candidates(tmp_meta):
             yield self.check_inventory(candidates, pkg_id)
 
