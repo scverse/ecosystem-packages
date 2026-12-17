@@ -1,4 +1,5 @@
 name: Scanpy
+blurb: Single-cell analysis framework
 description: |
   Scanpy is a scalable toolkit for analyzing single-cell gene expression data built jointly
   with anndata. It includes preprocessing, visualization, clustering, trajectory inference
@@ -6,7 +7,7 @@ description: |
   with datasets of more than one million cells.
 project_home: https://github.com/scverse/scanpy
 documentation_home: https://scanpy.scverse.org/
-tutorials_home: https://scanpy.scverse.org/page/tutorials.html
+tutorials_home: https://scanpy.scverse.org/page/tutorials/
 publications:
   - 10.1186/s13059-017-1382-0
 install:
