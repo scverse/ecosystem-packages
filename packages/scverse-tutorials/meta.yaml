@@ -2,13 +2,13 @@ name: scverse-tutorials
 description: |
   Tutorials and tutorials registry for scverse.org/learn.
 project_home: https://github.com/scverse/scverse-tutorials
-documentation_home: https://scverse-tutorials.readthedocs.io/
-tutorials_home: https://scverse-tutorials.readthedocs.io/
+documentation_home: https://tutorials.scverse.org/
+tutorials_home: https://tutorials.scverse.org/
+primary_category: Infrastructure
 tags:
-  - tutorials
-  - education
   - documentation
 license: BSD-3-Clause
+language: Python
 contact:
   - grst
   - flying-sheep
