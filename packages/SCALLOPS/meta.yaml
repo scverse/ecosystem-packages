@@ -8,7 +8,7 @@ description: |
   stored as OME-Zarr and aggregated per-perturbation results as AnnData.
 project_home: https://github.com/Genentech/scallops
 documentation_home: https://scallops.readthedocs.io
-tutorials_home: https://scallops.readthedocs.io/en/latest/example_notebooks.html
+tutorials_home: https://scallops.readthedocs.io/page/example_notebooks.html
 publications:
   - 10.64898/2026.05.22.727250
 install:
