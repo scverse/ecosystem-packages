@@ -225,6 +225,7 @@
                     "spatial transcriptomics",
                     "spatial proteomics",
                     "proteomics",
+                    "mass spectrometry imaging",
                     "flow cytometry",
                     "ATAC-seq",
                     "epigenomics",
@@ -264,7 +265,10 @@
                     "data structures",
                     "interoperability",
                     "file formats",
-                    "documentation"
+                    "documentation",
+                    "continuous integration",
+                    "security",
+                    "utilities"
                 ]
             },
             "minItems": 1,
