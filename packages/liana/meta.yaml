@@ -1,9 +1,9 @@
 name: liana
 description: |
   Python package to infer cell-cell communication events from omics data using a collection of methods.
-project_home: https://github.com/saezlab/liana-py
-documentation_home: https://liana-py.readthedocs.io/
-tutorials_home: https://liana-py.readthedocs.io/
+project_home: https://github.com/scverse/liana
+documentation_home: https://liana.scverse.org/
+tutorials_home: https://liana.scverse.org/page/tutorials.html
 install:
   pypi: liana
 primary_category: scRNA-seq
