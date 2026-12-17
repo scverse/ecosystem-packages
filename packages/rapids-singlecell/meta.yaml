@@ -4,8 +4,8 @@ description: |
   rapids-singlecell is a GPU-accelerated single-cell analysis library that serves as a
   drop-in replacement for scanpy, squidpy, and decoupler.
 project_home: https://github.com/scverse/rapids-singlecell
-documentation_home: https://rapids-singlecell.readthedocs.io/
-tutorials_home: https://rapids-singlecell.readthedocs.io/page/tutorials.html
+documentation_home: https://rapids-singlecell.scverse.org/
+tutorials_home: https://rapids-singlecell.scverse.org/page/tutorials.html
 install:
   pypi: rapids-singlecell
 primary_category: scRNA-seq
