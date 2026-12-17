@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Literal, cast, override
 import httpx2
 import jsonschema
 import yaml
+from github import Auth, Github
 from httpx_limiter import Rate
 from httpx_limiter.aiolimiter import AiolimiterAsyncLimiter
 from httpx_limiter.httpx2 import AbstractRateLimiterRepository, AsyncMultiRateLimitedTransport
@@ -485,6 +486,12 @@ class Checker:
         order = sorted(pkgs, key=lambda p: (ranks.get(p, len(ranks)), p.casefold(), p))
         return errors, [pkgs[pkg_id] for pkg_id in order]
 
+    async def validate_package(self, meta_file: Path) -> list[ValidationError]:
+        """Validate a single package's `meta.yaml`."""
+        async with self.client:
+            _, _, errors = await self.check_package(meta_file)
+        return errors
+
     async def check_package(self, meta_file: Path) -> tuple[str, ScverseEcosystemPackages, list[ValidationError]]:
         pkg_id = meta_file.parent.name
         with meta_file.open() as f:
@@ -600,9 +607,34 @@ def make_output(
         json.dump(packages_rel, sys.stdout, indent=2)
 
 
+COMMENT_MARKER = "<!-- validate-registry -->"
+
+
+def comment_pr(pr_number: int, pkg_id: str, pkg_errors: Sequence[Exception], *, github_token: str | None) -> None:
+    """Post or update a comment with the errors of the package that PR `pr_number` adds.
+
+    A comment is only created when there are errors, but an existing one is updated once they are fixed.
+    """
+    auth = Auth.Token(github_token) if github_token else None
+    pr = Github(auth=auth).get_repo(os.environ["GITHUB_REPOSITORY"]).get_pull(pr_number)
+
+    if pkg_errors:
+        body = f"### ❌ Validation errors for `{pkg_id}`\n\n" + "\n\n".join(f"~~~\n{e}\n~~~" for e in pkg_errors)
+    else:
+        body = f"### ✅ `{pkg_id}` passes validation"
+    body = f"{COMMENT_MARKER}\n{body}"
+
+    if comment := next((c for c in pr.get_issue_comments() if c.body.startswith(COMMENT_MARKER)), None):
+        comment.edit(body)
+    elif pkg_errors:
+        pr.create_issue_comment(body)
+
+
 class Args(argparse.Namespace):
     registry_dir: Path
     outdir: Path | None
+    package: Path | None
+    comment_pr: int | None
 
 
 def main(args: Sequence[str] | None = None) -> None:
@@ -626,8 +658,20 @@ def main(args: Sequence[str] | None = None) -> None:
         help="Path to the registry directory containing package meta.yaml files",
     )
     parser.add_argument("--outdir", type=Path, help="outdir that will contain the data to be uploaded on github pages")
+    parser.add_argument(
+        "--package",
+        type=Path,
+        help="only validate this meta.yaml, skipping cross-package checks (duplicate links, core-order.yml)",
+    )
+    parser.add_argument(
+        "--comment-pr",
+        type=int,
+        help="post or update a comment with the --package's errors on this PR (in $GITHUB_REPOSITORY)",
+    )
 
     parsed_args = parser.parse_args(args, Args())
+    if parsed_args.comment_pr is not None and parsed_args.package is None:
+        parser.error("--comment-pr requires --package")
     if not parsed_args.registry_dir.is_dir():
         msg = f"Invalid Registry directory: {parsed_args.registry_dir}"
         raise ValueError(msg)
@@ -639,8 +683,13 @@ def main(args: Sequence[str] | None = None) -> None:
 
     log.info("Starting validation")
     checker = Checker(schema_file, parsed_args.registry_dir, github_token=github_token)
-    errors, packages = asyncio.run(checker.validate_packages())
+    if parsed_args.package is not None:
+        pkg_errors = asyncio.run(checker.validate_package(parsed_args.package))
+        if parsed_args.comment_pr is not None:
+            comment_pr(parsed_args.comment_pr, parsed_args.package.parent.name, pkg_errors, github_token=github_token)
+        sys.exit(1 if pkg_errors else 0)
 
+    errors, packages = asyncio.run(checker.validate_packages())
     if any(errors.values()):
         log.error("Validation error occured in at least one package. Exiting.")
         sys.exit(1)

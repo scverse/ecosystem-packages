@@ -17,6 +17,8 @@ workflows:
         - 'astral-sh/setup-uv@v10.4.2'
         - 'endbug/add-and-commit@v11.1.1'
     '.github/workflows/scope.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'astral-sh/setup-uv@v10.4.2'
         - 'dorny/paths-filter@v4.0.3'
 dependencies:
     'actions/checkout@v7.0.1':
