@@ -44,7 +44,7 @@ Pick the one a user looking for your package would browse first.
 `tags` say what the package does, and drive filtering and search on the website.
 Pick every tag that genuinely applies.
 
-- **Data and modality** — `scRNA-seq`, `bulk RNA-seq`, `spatial transcriptomics`, `spatial proteomics`, `proteomics`, `flow cytometry`, `ATAC-seq`, `epigenomics`, `immune receptor`, `imaging`, `multimodal`
+- **Data and modality** — `scRNA-seq`, `bulk RNA-seq`, `spatial transcriptomics`, `spatial proteomics`, `proteomics`, `mass spectrometry imaging`, `flow cytometry`, `ATAC-seq`, `epigenomics`, `immune receptor`, `imaging`, `multimodal`
 - **Analysis step** — `preprocessing`, `quality control`, `denoising`, `data integration`, `cell-type annotation`, `differential expression`, `compositional analysis`, `functional analysis`, `gene regulatory networks`, `cell-cell communication`, `deconvolution`, `clustering`, `dimensionality reduction`, `trajectory inference`, `pseudotime`, `RNA velocity`, `lineage tracing`, `perturbation`, `spatially variable genes`, `segmentation`, `copy number variation`, `visualization`, `benchmarking`
 - **How it is built** — `deep learning`, `foundation model`, `large language models`, `probabilistic modeling`, `optimal transport`, `GPU acceleration`, `pipeline`
 - **Project shape** — `data structures`, `interoperability`, `file formats`, `documentation`
@@ -52,6 +52,17 @@ Pick every tag that genuinely applies.
 If none of the existing terms fit your package, add one to the enum in your pull request.
 
 `language` is the language you write in when using the package: `Python`, `R`, `Julia`, `Rust` or `C++`.
+
+`bindings` lists implementations of your package's objects or on-disk format in other languages, maintained under the scverse org.
+They show up as links on your entry on [scverse.org/packages](https://scverse.org/packages/) and feed the language filter there, so a user looking for what they can call from R finds you.
+Each entry needs a `language` from the same list, a `name` and a `url`:
+
+```yaml
+bindings:
+    - language: R
+      name: anndataR
+      url: https://anndatar.scverse.org/
+```
 
 `version` is not something you set.
 It is read from PyPI, conda, CRAN or Bioconductor when the registry is built, and refreshed daily, so it always reflects the latest release.
