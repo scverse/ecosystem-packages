@@ -5,16 +5,16 @@ description: |
   It uses the anndata format to store mass-spec data and results.
   scanpy is used for dimensionality reduction and visualization functions.
 project_home: https://github.com/czbiohub-sf/grassp
-documentation_home: https://public.czbiohub.org/comp.bio/grassp/
-tutorials_home: https://public.czbiohub.org/comp.bio/grassp/tutorials/
+documentation_home: https://czbiohub-sf.github.io/grassp/
+tutorials_home: https://czbiohub-sf.github.io/grassp/tutorials/
 install:
   pypi: grassp
+primary_category: Spatial
 tags:
-  - subcellular proteomics
-  - mass-spectrometry
-  - graph-based analysis
+  - spatial proteomics
+  - proteomics
 license: BSD-3-Clause
-version: v0.1.0
+language: Python
 contact:
   - mffrank
   - duopeng
