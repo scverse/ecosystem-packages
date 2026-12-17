@@ -14,13 +14,14 @@ from dataclasses import KW_ONLY, dataclass, field
 from importlib.resources import files
 from pathlib import Path
 from textwrap import dedent
-from typing import TYPE_CHECKING, cast, override
+from typing import TYPE_CHECKING, Literal, cast, override
 
-import httpx
+import httpx2
 import jsonschema
 import yaml
-from httpx_limiter import AbstractRateLimiterRepository, AsyncMultiRateLimitedTransport, Rate
+from httpx_limiter import Rate
 from httpx_limiter.aiolimiter import AiolimiterAsyncLimiter
+from httpx_limiter.httpx2 import AbstractRateLimiterRepository, AsyncMultiRateLimitedTransport
 from httpx_retries import Retry, RetryTransport
 from PIL import Image
 
@@ -36,6 +37,7 @@ if TYPE_CHECKING:
 # Constants
 HERE = Path(__file__).parent
 IMAGE_SIZE = 512
+CORE_ORDER_CATEGORIES = frozenset({"core-datastructure", "core-framework"})
 
 
 class ValidationError(Exception):
@@ -51,7 +53,7 @@ RE_RTD = re.compile(
 class HTTPValidator[E = str]:
     """Validate HTTP URLs."""
 
-    client: httpx.AsyncClient
+    client: httpx2.AsyncClient
     _: KW_ONLY
     validated: set[E] = field(default_factory=set)
 
@@ -90,12 +92,70 @@ class LinkChecker(HTTPValidator):
             msg = f"{self.name}:{context}: URL {url} is not reachable: {e}"
             raise ValidationError(msg) from e
 
-        if response.status_code != httpx.codes.OK:
+        if response.status_code != httpx2.codes.OK:
             msg = f"{self.name}:{context}: URL {url} is not reachable (error {response.status_code}). "
             raise ValidationError(msg)
 
         self.validated.add(url)
         log.info(f"Validated {self.name} URL for {context}: {url!r}")
+
+
+RE_RTD_DOMAIN = re.compile(r"https?://(?P<domain>[^/]+\.(?:readthedocs\.io|rtfd\.io|readthedocs-hosted\.com))(?:/|$)")
+
+
+def inventory_candidates(meta: ScverseEcosystemPackages) -> list[str]:
+    """Where to look for a package's `objects.inv`, most likely location first.
+
+    Empty for a package that has none to look for: one in another language, or one whose `inventory`
+    is explicitly null.
+    A set `inventory` is taken as given, an absent one is guessed from `documentation_home`:
+
+    - On a recognizable ReadTheDocs domain, `/page/` redirects to the default version's inventory,
+      so the docs link's own path is irrelevant.
+    - Otherwise the docs link is assumed to be the documentation root, falling back to `/page/` on
+      the bare domain: ReadTheDocs serves a custom domain from its root, redirect included, so that
+      is the only place such a redirect can be.
+    """
+    if meta.get("language") != "Python":
+        return []
+    if inventory := meta.get("inventory"):
+        return [f"{inventory}objects.inv"]
+    if "inventory" in meta:  # explicitly null: the package publishes none
+        return []
+    if m := RE_RTD_DOMAIN.match(docs_home := meta["documentation_home"]):
+        return [f"https://{m['domain']}/page/objects.inv"]
+    # A fragment or query is never part of a path, and appending to one would request the bare page.
+    root = re.split(r"[#?]", docs_home)[0].rstrip("/")
+    origin = "/".join(root.split("/", 3)[:3])
+    return [f"{root}/objects.inv", f"{origin}/page/objects.inv"]
+
+
+@dataclass
+class InventoryChecker(HTTPValidator):
+    """Resolve where each package serves its intersphinx inventory, and check that it is there."""
+
+    roots: dict[str, str] = field(default_factory=dict)
+
+    async def __call__(self, candidates: Sequence[str], context: str) -> None:
+        """Record the root under which the first reachable candidate `objects.inv` is served."""
+        for url in candidates:
+            try:
+                response = await self.client.head(url)
+            except Exception as e:
+                log.debug(f"inventory:{context}: {url} is not reachable: {e}")
+                continue
+            if response.status_code == httpx2.codes.OK:
+                # `/page/` redirects to whichever version the project currently serves, so follow it.
+                # Any other URL is kept as written, or a redirect stub could downgrade it to http://.
+                resolved = str(response.url) if url.endswith("/page/objects.inv") else url
+                self.roots[context] = resolved.removesuffix("objects.inv")
+                log.info(f"Validated inventory URL for {context}: {self.roots[context]!r}")
+                return
+        msg = (
+            f"inventory:{context}: No inventory found at {', '.join(candidates)}. "
+            "Set `inventory` to the URL your `objects.inv` is served under, or to `null` if there is none."
+        )
+        raise ValidationError(msg)
 
 
 @dataclass
@@ -132,7 +192,7 @@ class GitHubUserValidator(HTTPValidator):
             msg = f"{context}: Failed to validate GitHub users {unvalidated!r}: {e}"
             raise ValidationError(msg) from e
 
-        if response.status_code != httpx.codes.OK:
+        if response.status_code != httpx2.codes.OK:
             msg = f"{context}: Failed to validate GitHub users {unvalidated!r} (error {response.status_code})"
             raise ValidationError(msg)
 
@@ -171,10 +231,10 @@ class PyPIValidator(HTTPValidator):
             msg = f"{context}: Failed to validate PyPI package {package_name!r}: {e}"
             raise ValidationError(msg) from e
 
-        if response.status_code == httpx.codes.NOT_FOUND:
+        if response.status_code == httpx2.codes.NOT_FOUND:
             msg = f"{context}: PyPI package {package_name!r} does not exist"
             raise ValidationError(msg)
-        if response.status_code != httpx.codes.OK:
+        if response.status_code != httpx2.codes.OK:
             msg = f"{context}: Failed to validate PyPI package {package_name!r} (error {response.status_code})"
             raise ValidationError(msg)
 
@@ -215,10 +275,10 @@ class CondaValidator(HTTPValidator):
             msg = f"{context}: Failed to validate Conda package '{package_spec}': {e}"
             raise ValidationError(msg) from e
 
-        if response.status_code == httpx.codes.NOT_FOUND:
+        if response.status_code == httpx2.codes.NOT_FOUND:
             msg = f"{context}: Conda package '{package_spec}' does not exist"
             raise ValidationError(msg)
-        if response.status_code != httpx.codes.OK:
+        if response.status_code != httpx2.codes.OK:
             msg = f"{context}: Failed to validate Conda package '{package_spec}' (error {response.status_code})"
             raise ValidationError(msg)
 
@@ -252,10 +312,10 @@ class CRANValidator(HTTPValidator):
             msg = f"{context}: Failed to validate CRAN package '{package_name}': {e}"
             raise ValidationError(msg) from e
 
-        if response.status_code == httpx.codes.NOT_FOUND:
+        if response.status_code == httpx2.codes.NOT_FOUND:
             msg = f"{context}: CRAN package '{package_name}' does not exist"
             raise ValidationError(msg)
-        if response.status_code != httpx.codes.OK:
+        if response.status_code != httpx2.codes.OK:
             msg = f"{context}: Failed to validate CRAN package '{package_name}' (error {response.status_code})"
             raise ValidationError(msg)
 
@@ -263,7 +323,9 @@ class CRANValidator(HTTPValidator):
         log.info(f"Validated CRAN package for {context}: {package_name} {self.versions[package_name]}")
 
 
-BIOC_VIEWS_URL = "https://bioconductor.org/packages/release/bioc/VIEWS"
+BIOC_VIEWS_URLS: Mapping[Literal["release", "devel"], str] = {
+    channel: f"https://bioconductor.org/packages/{channel}/bioc/VIEWS" for channel in ("release", "devel")
+}
 RE_BIOC_VERSION = re.compile(r"^Package: (\S+)\nVersion: (\S+)$", re.MULTILINE)
 
 
@@ -284,22 +346,32 @@ class BioconductorValidator(HTTPValidator):
             Context information for error messages (e.g., file being validated)
         """
         if not self.versions:
-            # Bioconductor publishes every package and version in one DCF file, so this is one request for all of them.
-            try:
-                response = await self.client.get(BIOC_VIEWS_URL)
-            except httpx.HTTPError as e:
-                msg = f"{context}: Failed to fetch the Bioconductor package list: {e}"
-                raise ValidationError(msg) from e
-            if response.status_code != httpx.codes.OK:
-                msg = f"{context}: Failed to fetch the Bioconductor package list (error {response.status_code})"
-                raise ValidationError(msg)
-            self.versions = dict(RE_BIOC_VERSION.findall(response.text))
+            vs_r, vs_d = await asyncio.gather(
+                self.load_versions(context, channel="release"),
+                self.load_versions(context, channel="devel"),
+            )
+            self.versions = vs_r | vs_d
 
         if package_name not in self.versions:
             msg = f"{context}: Bioconductor package '{package_name}' does not exist"
             raise ValidationError(msg)
 
         log.info(f"Validated Bioconductor package for {context}: {package_name} {self.versions[package_name]}")
+
+    async def load_versions(self, context: str, *, channel: Literal["release", "devel"]) -> dict[str, str]:
+        """Load all package versions.
+
+        Bioconductor publishes every package and version in one DCF file, so this needs one request.
+        """
+        try:
+            response = await self.client.get(BIOC_VIEWS_URLS[channel])
+        except httpx2.HTTPError as e:
+            msg = f"{context}: Failed to fetch the Bioconductor {channel} package list: {e}"
+            raise ValidationError(msg) from e
+        if response.status_code != httpx2.codes.OK:
+            msg = f"{context}: Failed to fetch the Bioconductor {channel} package list (error {response.status_code})"
+            raise ValidationError(msg)
+        return dict(RE_BIOC_VERSION.findall(response.text))
 
 
 def check_image(img_path: Path) -> None:
@@ -323,15 +395,33 @@ def check_image(img_path: Path) -> None:
 
 
 class DomainBasedRateLimiterRepository(AbstractRateLimiterRepository):
-    """Apply different rate limits based on the domain being requested."""
+    """Apply separate rate limits per domain, shared across subdomains (e.g. all of `*.readthedocs.io`)."""
 
     @override
-    def get_identifier(self, request: httpx.Request) -> str:
-        return request.url.host
+    def get_identifier(self, request: httpx2.Request) -> str:
+        # shortcut: last two labels, so `*.co.uk`-style hosts would share one limit; fine for the hosts we check
+        return ".".join(request.url.host.rsplit(".", 2)[-2:])
 
     @override
-    def create(self, request: httpx.Request) -> AiolimiterAsyncLimiter:
-        return AiolimiterAsyncLimiter.create(Rate.create(magnitude=25))
+    def create(self, request: httpx2.Request) -> AiolimiterAsyncLimiter:
+        return AiolimiterAsyncLimiter.create(Rate.create(magnitude=10))
+
+
+def core_ranks(
+    order_file: Path, pkgs: Mapping[str, ScverseEcosystemPackages]
+) -> tuple[Mapping[str, int], Sequence[ValidationError]]:
+    """Rank core packages by their position in `core-order.yml`, checking it lists exactly them."""
+    order: Sequence[str] = yaml.safe_load(order_file.read_text())
+    core = {pkg_id for pkg_id, meta in pkgs.items() if meta.get("category") in CORE_ORDER_CATEGORIES}
+    errors = [
+        ValidationError(f"{order_file.name}: {sorted(wrong)} {problem}")
+        for problem, wrong in [
+            ("are core packages but unlisted; add them where they should appear", core - set(order)),
+            ("are listed but not core packages", set(order) - core),
+        ]
+        if wrong
+    ]
+    return {pkg_id: i for i, pkg_id in enumerate(order)}, errors
 
 
 @dataclass
@@ -343,15 +433,16 @@ class Checker:
 
     def __post_init__(self) -> None:
         self.schema = json.loads(self.schema_file.read_bytes())
+        self.core_order_file = self.registry_dir.parent / "core-order.yml"
 
         # Create HTTP client with retry configuration using httpx_retries transport
-        transport: httpx.AsyncBaseTransport = AsyncMultiRateLimitedTransport.create(
+        transport: httpx2.AsyncBaseTransport = AsyncMultiRateLimitedTransport.create(
             repository=DomainBasedRateLimiterRepository()
         )
         transport = RetryTransport(transport, Retry(total=3, backoff_factor=2))
         # ReadTheDocs blocks requests with the default httpx user-agent; use a browser UA so
         # that link checks reflect what a human visitor would actually experience.
-        self.client = httpx.AsyncClient(
+        self.client = httpx2.AsyncClient(
             follow_redirects=True,
             timeout=30.0,
             transport=transport,
@@ -363,6 +454,8 @@ class Checker:
         self.check_home = LinkChecker(self.client, name="home")
         self.check_docs = LinkChecker(self.client, name="docs")
         self.check_tutorial = LinkChecker(self.client, name="tutorial")
+        self.check_binding = LinkChecker(self.client, name="binding")
+        self.check_inventory = InventoryChecker(self.client)
 
         self.check_gh_users = GitHubUserValidator(self.client, self.github_token)
         self.check_pypi = PyPIValidator(self.client)
@@ -373,8 +466,8 @@ class Checker:
     async def validate_packages(self) -> tuple[Mapping[str, Sequence[Exception]], Sequence[ScverseEcosystemPackages]]:
         """Find all package `meta.yaml` files in the registry dir and yield package records."""
 
-        errors: dict[str, list[ValidationError]] = {}
-        package_metadata: list[ScverseEcosystemPackages] = []
+        errors: dict[str, Sequence[ValidationError]] = {}
+        pkgs: dict[str, ScverseEcosystemPackages] = {}
 
         async with self.client:
             async for check in asyncio.as_completed(
@@ -383,9 +476,14 @@ class Checker:
             ):
                 pkg_id, tmp_meta, pkg_errors = await check
                 errors[pkg_id] = pkg_errors
-                package_metadata.append(tmp_meta)
+                pkgs[pkg_id] = tmp_meta
 
-        return errors, package_metadata
+        # order: first core packages by `core-order.yml`, then ecosystem packages alphabetically
+        ranks, errors[self.core_order_file.name] = core_ranks(self.core_order_file, pkgs)
+        for e in errors[self.core_order_file.name]:
+            log.error(e, extra={"file": self.core_order_file})
+        order = sorted(pkgs, key=lambda p: (ranks.get(p, len(ranks)), p.casefold(), p))
+        return errors, [pkgs[pkg_id] for pkg_id in order]
 
     async def check_package(self, meta_file: Path) -> tuple[str, ScverseEcosystemPackages, list[ValidationError]]:
         pkg_id = meta_file.parent.name
@@ -397,7 +495,7 @@ class Checker:
             jsonschema.validate(tmp_meta, self.schema)
         except jsonschema.ValidationError as e:
             msg = f"{pkg_id}: Failed to validate meta.yaml: {e}"
-            log.error(msg)
+            log.error(msg, extra={"file": meta_file})
             pkg_errors.append(ValidationError(msg))
 
         # Check logo (if available) and make path relative to root of registry
@@ -406,7 +504,7 @@ class Checker:
             try:
                 check_image(img_path)
             except ValidationError as e:
-                log.error(e)
+                log.error(e, extra={"file": meta_file})
                 pkg_errors.append(e)
             tmp_meta["logo"] = str(img_path)
 
@@ -415,11 +513,14 @@ class Checker:
             try:
                 await check
             except ValidationError as e:
-                log.error(e)
+                log.error(e, extra={"file": meta_file})
                 pkg_errors.append(e)
 
         if version := self.released_version(tmp_meta):
             tmp_meta["version"] = version
+        # Publish a concrete inventory URL even where meta.yaml leaves it to be derived.
+        if root := self.check_inventory.roots.get(pkg_id):
+            tmp_meta["inventory"] = root
 
         return pkg_id, tmp_meta, pkg_errors
 
@@ -443,6 +544,10 @@ class Checker:
         yield self.check_docs(tmp_meta["documentation_home"], pkg_id)
         if url := tmp_meta.get("tutorials_home"):
             yield self.check_tutorial(url, pkg_id)
+        for binding in tmp_meta.get("bindings", []):
+            yield self.check_binding(binding["url"], pkg_id)
+        if candidates := inventory_candidates(tmp_meta):
+            yield self.check_inventory(candidates, pkg_id)
 
         # Validate GitHub usernames in contact field
         if usernames := tmp_meta.get("contact"):
