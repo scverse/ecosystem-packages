@@ -7,6 +7,7 @@ description: |
   automatically, and a two-stage coarse-to-fine workflow supports atlas-scale references.
 project_home: https://github.com/iandriver/actinn-jax
 documentation_home: https://github.com/iandriver/actinn-jax#readme
+inventory: null
 install:
   pypi: actinn-jax
 primary_category: scRNA-seq
