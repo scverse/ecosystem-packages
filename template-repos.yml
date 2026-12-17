@@ -16,7 +16,6 @@
 - url: https://github.com/Floto-Lab/BactGraph
 - url: https://github.com/FroeseLab/bulkpy
 - url: https://github.com/GPCCA/pyGPCCA
-- url: https://github.com/Gabriellvl/FlowSOM
 - url: https://github.com/Genentech/MoCAVI
 - url: https://github.com/LiHongCSBLab/scMagnify
 - url: https://github.com/Lotfollahi-lab/mintflow
@@ -69,9 +68,12 @@
 - url: https://github.com/ergonyc/lblator
 - url: https://github.com/eroell/mypackage-cruft-oct
 - url: https://github.com/fcaretti/TopOmics
+- url: https://github.com/flalix/cell_cell_communication
+- url: https://github.com/gabe-maxxing/FlowSOM
 - url: https://github.com/greenelab/single_translator_VAE
 - url: https://github.com/grst/karttapullautin2tiles
 - url: https://github.com/grst/spatialdata-plot
+- url: https://github.com/harryhaller001/anndata-fcs
 - url: https://github.com/icbi-lab/atlas_protocol
 - url: https://github.com/icbi-lab/shears
 - url: https://github.com/ilia-kats/PolarbearPlus
@@ -88,6 +90,7 @@
 - url: https://github.com/lucas-diedrich/bpca
 - url: https://github.com/lucas-diedrich/mulink
 - url: https://github.com/lucas-diedrich/sccoral
+- url: https://github.com/lueckenlab/metricscape
 - url: https://github.com/lueckenlab/patpy
 - url: https://github.com/lueckenlab/scAtlasTb-py
 - url: https://github.com/macwiatrak/BacBench
@@ -106,6 +109,7 @@
 - url: https://github.com/peng-lab/spatialrefinery
 - url: https://github.com/pinellolab/PerTurbo
 - url: https://github.com/pinellolab/cell2net
+- url: https://github.com/quadbio/analysis-workflow-viewer
 - url: https://github.com/quadbio/atac_mapper
 - url: https://github.com/quadbio/cell-annotator
 - url: https://github.com/quadbio/cellmapper
@@ -115,6 +119,8 @@
 - url: https://github.com/rushin682/spatialbatch
 - url: https://github.com/rushin682/spatialstream
 - url: https://github.com/saeyslab/FlowSOM_Python
+- url: https://github.com/saeyslab/nichenetpy
+- url: https://github.com/saeyslab/scantropy
 - url: https://github.com/saezlab/mc-astra
 - url: https://github.com/scverse-bot/spatialdata-db
 - url: https://github.com/scverse/PyDESeq2
@@ -140,6 +146,7 @@
 - url: https://github.com/scverse/pytometry
 - url: https://github.com/scverse/rapids-singlecell
 - url: https://github.com/scverse/scanpy
+- url: https://github.com/scverse/scanpy-v1-plotting
 - url: https://github.com/scverse/scirpy
 - url: https://github.com/scverse/scverse-doc
 - url: https://github.com/scverse/scverse-misc
@@ -172,6 +179,7 @@
 - url: https://github.com/theislab/geome
 - url: https://github.com/theislab/lamin_dataloader
 - url: https://github.com/theislab/mapqc
+- url: https://github.com/theislab/modelbinder
 - url: https://github.com/theislab/multigrate
 - url: https://github.com/theislab/multimil
 - url: https://github.com/theislab/scConcept
@@ -184,6 +192,7 @@
 - url: https://github.com/theislab/troutpy
 - url: https://github.com/timtreis/gefslim
 - url: https://github.com/tuhulab/validrops-py
+- url: https://github.com/vinzeeng/scirpy-spatial-analysis
 - url: https://github.com/vitkl/cell2module
 - url: https://github.com/vitkl/regularizedvi
 - url: https://github.com/vitkl/science_debate
