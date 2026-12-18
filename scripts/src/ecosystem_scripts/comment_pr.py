@@ -30,8 +30,13 @@ def code_block(text: str) -> str:
     return f"{fence}\n{text}\n{fence}"
 
 
-def comment_body(pkg_id: str, pkg_errors: Sequence[str]) -> str:
-    if pkg_errors:
+def comment_body(pkg_id: str, pkg_errors: Sequence[str] | None) -> str:
+    if pkg_errors is None:
+        body = (
+            f"### ⏳ Couldn’t finish validating `{pkg_id}`\n\n"
+            "A server rate-limited us or had an error. This comment will be updated on the next run."
+        )
+    elif pkg_errors:
         body = f"### ❌ Validation errors for `{pkg_id}`\n\n" + "\n\n".join(map(code_block, pkg_errors))
     else:
         body = f"### ✅ `{pkg_id}` passes validation"
@@ -58,12 +63,14 @@ def main(args: Sequence[str] | None = None) -> None:
         return
     [pkg_id] = new_pkgs
 
-    pkg_errors = cast("object", json.loads((artifact_dir / "errors.json").read_text()).get(pkg_id, []))
-    if not is_str_seq(pkg_errors):
+    all_errors = cast("dict[str, object]", json.loads((artifact_dir / "errors.json").read_text()))
+    pkg_errors = all_errors.get(pkg_id, ...)  # missing → malformed
+    if pkg_errors is not None and not is_str_seq(pkg_errors):
         sys.exit(f"Malformed errors for {pkg_id}.")
 
     body = comment_body(pkg_id, pkg_errors)
-    # A comment is only created when there are errors, but an existing one is updated once they are fixed.
+    # A comment is only created when there are errors, but an existing one is updated
+    # once they are fixed or the result is inconclusive (`None`).
     ours = (c for c in pr.get_issue_comments() if c.user.login == BOT_LOGIN and c.body.startswith(COMMENT_MARKER))
     if comment := next(ours, None):
         comment.edit(body)
@@ -72,7 +79,7 @@ def main(args: Sequence[str] | None = None) -> None:
 
 
 def is_str_seq(strs: object) -> TypeGuard[Sequence[str]]:
-    return isinstance(strs, Sequence) and all(isinstance(e, str) for e in strs)
+    return isinstance(strs, Sequence) and not isinstance(strs, str) and all(isinstance(e, str) for e in strs)
 
 
 if __name__ == "__main__":
