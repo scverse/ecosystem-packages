@@ -32,6 +32,7 @@ dependencies = [
 urls.Documentation = "https://github.com/scverse/ecosystem-packages#readme"
 urls.Issues = "https://github.com/scverse/ecosystem-packages/issues"
 urls.Source = "https://github.com/scverse/ecosystem-packages"
+scripts.comment-pr = "ecosystem_scripts.comment_pr:main"
 scripts.register-template-repos = "ecosystem_scripts.template_repo_registry:main"
 scripts.validate-registry = "ecosystem_scripts.validate_registry:main"
 
@@ -77,6 +78,7 @@ lint.select = [
   "YTT",
 ]
 lint.ignore = []
+lint.allowed-confusables = [ "×", "’" ]
 
 [tool.mypy]
 mypy_path = [ "$MYPY_CONFIG_FILE_DIR/typings", "$MYPY_CONFIG_FILE_DIR/src" ]
