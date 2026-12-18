@@ -603,6 +603,7 @@ def make_output(
 class Args(argparse.Namespace):
     registry_dir: Path
     outdir: Path | None
+    errors_file: Path | None
 
 
 def main(args: Sequence[str] | None = None) -> None:
@@ -626,6 +627,7 @@ def main(args: Sequence[str] | None = None) -> None:
         help="Path to the registry directory containing package meta.yaml files",
     )
     parser.add_argument("--outdir", type=Path, help="outdir that will contain the data to be uploaded on github pages")
+    parser.add_argument("--errors-file", type=Path, help="write a JSON object mapping package IDs to error messages")
 
     parsed_args = parser.parse_args(args, Args())
     if not parsed_args.registry_dir.is_dir():
@@ -640,6 +642,9 @@ def main(args: Sequence[str] | None = None) -> None:
     log.info("Starting validation")
     checker = Checker(schema_file, parsed_args.registry_dir, github_token=github_token)
     errors, packages = asyncio.run(checker.validate_packages())
+    if parsed_args.errors_file is not None:
+        with parsed_args.errors_file.open("w") as f:
+            json.dump({pkg_id: [str(e) for e in errs] for pkg_id, errs in errors.items()}, f)
 
     if any(errors.values()):
         log.error("Validation error occured in at least one package. Exiting.")
