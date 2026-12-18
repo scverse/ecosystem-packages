@@ -1,7 +1,6 @@
 # PRs adding a package may only touch `packages/` (editing existing packages alongside other changes is fine).
 # `pull_request_target` runs this file from `main`, so a PR can't edit the check away.
-# It never runs PR code: paths-filter reads the file list from the API,
-# and `comment` runs `main`’s scripts, reading the PR’s `packages/` only as data.
+# It never checks out PR code (paths-filter reads the file list from the API), so it's safe.
 name: PR scope
 
 on:
@@ -13,14 +12,11 @@ permissions:
 jobs:
   scope:
     runs-on: ubuntu-latest
-    outputs:
-      new_package_count: ${{ steps.changes.outputs.new_package_count }}
-      new_package_files: ${{ steps.changes.outputs.new_package_files }}
     steps:
       - uses: dorny/paths-filter@v4.0.3
         id: changes
         with:
-          list-files: json
+          list-files: shell
           filters: |
             new_package:
               - added: "packages/*/meta.yaml"
@@ -33,32 +29,3 @@ jobs:
         run: |
           echo "::error::PRs that add a package may only touch files in packages/. Please split out the other changes: $OTHER_FILES"
           exit 1
-
-  # Fork PRs get a read-only token in `make-json.yml`, so the comment with a new package’s errors is posted from here.
-  comment:
-    needs: scope
-    if: needs.scope.outputs.new_package_count == '1'
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          path: pr
-          sparse-checkout: packages # cone mode also checks out top-level files, i.e. core-order.yml
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@v10.4.2
-      - name: Validate and comment
-        run: |
-          uvx --overrides overrides.txt --from ./scripts validate-registry \
-            --registry-dir pr/packages --package "pr/$META_FILE" --comment-pr "$PR_NUMBER"
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          META_FILE: ${{ fromJSON(needs.scope.outputs.new_package_files)[0] }}
-          PR_NUMBER: ${{ github.event.number }}
-          FORCE_COLOR: "1"
-          COLUMNS: "150"
