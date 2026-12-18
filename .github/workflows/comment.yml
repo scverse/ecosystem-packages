@@ -1,0 +1,41 @@
+# Comments a new package’s validation errors on its PR.
+# `workflow_run` runs this file from `main`, with a token that can write to fork PRs.
+# It never runs PR code: `comment-pr` comes from `main` and only reads the PR run’s artifact as data
+# (verifying its PR number against the triggering run).
+name: Comment validation errors
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] see above
+    workflows: [Make JSON]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  comment:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      contains(fromJSON('["success", "failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read # download the artifact
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: validation
+          path: validation
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Comment
+        run: uvx --overrides overrides.txt --from ./scripts comment-pr validation
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+          FORCE_COLOR: "1"
+          COLUMNS: "150"
