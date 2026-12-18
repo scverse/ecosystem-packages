@@ -1,0 +1,32 @@
+name: sc-save
+blurb: Multi-condition single-cell generation with flow matching
+description: |
+  SAVE (ICLR 2026) is a generative framework for multi-condition single-cell RNA-seq
+  modeling built on AnnData and PyTorch. It combines LLM-guided Optimal Transport
+  Gene Block Attention with a latent VAE and DiT conditional flow matching for 191x
+  faster multi-condition generation, zero-shot batch correction, and perturbation
+  prediction.
+project_home: https://github.com/fdu-wangfeilab/sc-save
+documentation_home: https://save.argonx.dev/
+tutorials_home: https://github.com/fdu-wangfeilab/sc-save/tree/main/notebooks
+inventory: null
+publications:
+  - 10.48550/arXiv.2604.16776
+install:
+  pypi: sc-save
+  conda: conda-forge::sc-save
+primary_category: scRNA-seq
+tags:
+  - scRNA-seq
+  - data integration
+  - perturbation
+  - deep learning
+  - large language models
+  - optimal transport
+  - GPU acceleration
+language: Python
+license: MIT
+contact:
+  - l1jiahao
+test_command: python -m pip install ".[all]" pytest && python -m pytest
+category: ecosystem
