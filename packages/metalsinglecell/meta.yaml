@@ -25,5 +25,5 @@ language: Python
 contact:
   - gingerii
 test_command: |
-  pip install . pytest && pytest tests/ -m "not metal and not data"
+  pip install -e . pytest && pytest tests/ -m "not metal and not data"
 category: ecosystem
