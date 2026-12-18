@@ -44,6 +44,14 @@ class ValidationError(Exception):
     pass
 
 
+class RateLimitedError(ValidationError):
+    """A check got rate limited, so it says nothing about the package."""
+
+
+def status_error(msg: str, status_code: int) -> ValidationError:
+    return (RateLimitedError if status_code == httpx2.codes.TOO_MANY_REQUESTS else ValidationError)(msg)
+
+
 RE_RTD = re.compile(
     r"https?://(?P<domain>.*\.(?:readthedocs\.io|rtfd\.io|readthedocs-hosted\.com))/(?P<version>en/[^/]+)(?P<path>.*)"
 )
@@ -94,7 +102,7 @@ class LinkChecker(HTTPValidator):
 
         if response.status_code != httpx2.codes.OK:
             msg = f"{self.name}:{context}: URL {url} is not reachable (error {response.status_code}). "
-            raise ValidationError(msg)
+            raise status_error(msg, response.status_code)
 
         self.validated.add(url)
         log.info(f"Validated {self.name} URL for {context}: {url!r}")
@@ -138,6 +146,7 @@ class InventoryChecker(HTTPValidator):
 
     async def __call__(self, candidates: Sequence[str], context: str) -> None:
         """Record the root under which the first reachable candidate `objects.inv` is served."""
+        rate_limited = False
         for url in candidates:
             try:
                 response = await self.client.head(url)
@@ -151,6 +160,10 @@ class InventoryChecker(HTTPValidator):
                 self.roots[context] = resolved.removesuffix("objects.inv")
                 log.info(f"Validated inventory URL for {context}: {self.roots[context]!r}")
                 return
+            rate_limited |= response.status_code == httpx2.codes.TOO_MANY_REQUESTS
+        if rate_limited:
+            msg = f"inventory:{context}: Rate limited while looking for an inventory at {', '.join(candidates)}."
+            raise RateLimitedError(msg)
         msg = (
             f"inventory:{context}: No inventory found at {', '.join(candidates)}. "
             "Set `inventory` to the URL your `objects.inv` is served under, or to `null` if there is none."
@@ -194,7 +207,7 @@ class GitHubUserValidator(HTTPValidator):
 
         if response.status_code != httpx2.codes.OK:
             msg = f"{context}: Failed to validate GitHub users {unvalidated!r} (error {response.status_code})"
-            raise ValidationError(msg)
+            raise status_error(msg, response.status_code)
 
         gql_response = response.json()
         if errors := gql_response.get("errors"):
@@ -236,7 +249,7 @@ class PyPIValidator(HTTPValidator):
             raise ValidationError(msg)
         if response.status_code != httpx2.codes.OK:
             msg = f"{context}: Failed to validate PyPI package {package_name!r} (error {response.status_code})"
-            raise ValidationError(msg)
+            raise status_error(msg, response.status_code)
 
         self.versions[package_name] = str(response.json()["info"]["version"])
         log.info(f"Validated PyPI package for {context}: {package_name} {self.versions[package_name]}")
@@ -280,7 +293,7 @@ class CondaValidator(HTTPValidator):
             raise ValidationError(msg)
         if response.status_code != httpx2.codes.OK:
             msg = f"{context}: Failed to validate Conda package '{package_spec}' (error {response.status_code})"
-            raise ValidationError(msg)
+            raise status_error(msg, response.status_code)
 
         self.versions[package_spec] = str(response.json()["latest_version"])
         log.info(f"Validated Conda package for {context}: {package_spec} {self.versions[package_spec]}")
@@ -317,7 +330,7 @@ class CRANValidator(HTTPValidator):
             raise ValidationError(msg)
         if response.status_code != httpx2.codes.OK:
             msg = f"{context}: Failed to validate CRAN package '{package_name}' (error {response.status_code})"
-            raise ValidationError(msg)
+            raise status_error(msg, response.status_code)
 
         self.versions[package_name] = str(response.json()["Version"])
         log.info(f"Validated CRAN package for {context}: {package_name} {self.versions[package_name]}")
@@ -370,7 +383,7 @@ class BioconductorValidator(HTTPValidator):
             raise ValidationError(msg) from e
         if response.status_code != httpx2.codes.OK:
             msg = f"{context}: Failed to fetch the Bioconductor {channel} package list (error {response.status_code})"
-            raise ValidationError(msg)
+            raise status_error(msg, response.status_code)
         return dict(RE_BIOC_VERSION.findall(response.text))
 
 
@@ -644,7 +657,10 @@ def main(args: Sequence[str] | None = None) -> None:
     errors, packages = asyncio.run(checker.validate_packages())
     if parsed_args.errors_file is not None:
         with parsed_args.errors_file.open("w") as f:
-            json.dump({pkg_id: [str(e) for e in errs] for pkg_id, errs in errors.items()}, f)
+            # Rate-limited checks say nothing, so leave them out. A package with only those is left out
+            # entirely, so `comment-pr` doesn't claim it passes.
+            real = {k: [str(e) for e in es if not isinstance(e, RateLimitedError)] for k, es in errors.items()}
+            json.dump({k: es for k, es in real.items() if es or not errors[k]}, f)
 
     if any(errors.values()):
         log.error("Validation error occured in at least one package. Exiting.")
