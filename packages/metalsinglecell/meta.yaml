@@ -8,17 +8,22 @@ documentation_home: https://metal-singlecell.readthedocs.io/
 tutorials_home: https://metal-singlecell.readthedocs.io/page/tutorials.html
 install:
   pypi: metalsinglecell
+primary_category: scRNA-seq
 tags:
-  - GPU
-  - Apple Silicon
-  - single-cell
-  - spatial omics
+  - scRNA-seq
+  - spatial transcriptomics
+  - GPU acceleration
   - preprocessing
+  - quality control
+  - dimensionality reduction
   - clustering
+  - data integration
+  - cell-cell communication
+  - spatially variable genes
 license: BSD-3-Clause
-version: v0.1.0
+language: Python
 contact:
   - gingerii
 test_command: |
-  pip install -e . && pytest tests/ -m "not metal and not data"
+  pip install . pytest && pytest tests/ -m "not metal and not data"
 category: ecosystem
