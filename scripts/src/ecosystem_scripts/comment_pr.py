@@ -58,7 +58,10 @@ def main(args: Sequence[str] | None = None) -> None:
         return
     [pkg_id] = new_pkgs
 
-    pkg_errors = cast("object", json.loads((artifact_dir / "errors.json").read_text()).get(pkg_id, []))
+    all_errors = cast("dict[str, object]", json.loads((artifact_dir / "errors.json").read_text()))
+    if (pkg_errors := all_errors.get(pkg_id)) is None:
+        log.info(f"No conclusive validation result for {pkg_id} (e.g. rate limited), not commenting.")
+        return
     if not is_str_seq(pkg_errors):
         sys.exit(f"Malformed errors for {pkg_id}.")
 
@@ -72,7 +75,7 @@ def main(args: Sequence[str] | None = None) -> None:
 
 
 def is_str_seq(strs: object) -> TypeGuard[Sequence[str]]:
-    return isinstance(strs, Sequence) and all(isinstance(e, str) for e in strs)
+    return isinstance(strs, Sequence) and not isinstance(strs, str) and all(isinstance(e, str) for e in strs)
 
 
 if __name__ == "__main__":
