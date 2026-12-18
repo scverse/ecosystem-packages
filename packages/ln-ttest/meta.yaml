@@ -1,0 +1,22 @@
+name: ln-ttest
+description: |
+  LN's t-test is a differential expression test for single-cell data on an asymptotically unbiased estimator of the log-fold change of mean expression. It runs on AnnData objects, takes the main arguments of scanpy's rank_genes_groups and stores its results in the same place.
+project_home: https://github.com/okviman/lntest
+documentation_home: https://github.com/okviman/lntest#readme
+inventory: null
+install:
+  pypi: ln-ttest
+primary_category: scRNA-seq
+tags:
+  - differential expression
+  - cell-type annotation
+license: BSD-3-Clause
+language: Python
+publications:
+  - 10.1101/2025.03.12.642799
+contact:
+  - pedrofale
+  - okviman
+test_command: |
+  pip install ".[test]" && pytest
+category: ecosystem
