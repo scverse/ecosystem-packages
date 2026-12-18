@@ -2,7 +2,7 @@ name: scverse-doc
 description: |
   scverse documentation theme & utilities
 project_home: https://github.com/scverse/scverse-doc
-documentation_home: https://scverse-doc.readthedocs.io/
+documentation_home: https://doc.scverse.org/
 install:
   pypi: scverse-doc
 primary_category: Infrastructure
