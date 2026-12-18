@@ -1,0 +1,22 @@
+name: Laminar
+description: |
+  Laminar computes tissue embedding fields for imaging-based spatial transcriptomics: one contextual embedding for
+  every measured transcript. Cells, bins, discs and polygons are read out from the same field as AnnData at query time.
+project_home: https://github.com/gerstung-lab/laminar
+documentation_home: https://elihei2.github.io/laminar/docs/
+tutorials_home: https://elihei2.github.io/laminar/docs/tutorials/index.html
+publications:
+  - 10.48550/arXiv.2612.12003
+install:
+  pypi: laminar-bio
+primary_category: Spatial
+tags:
+  - spatial transcriptomics
+  - foundation model
+  - deep learning
+license: Apache-2.0
+language: Python
+contact:
+  - EliHei2
+test_command: pip install ".[dev]" && pytest
+category: ecosystem
