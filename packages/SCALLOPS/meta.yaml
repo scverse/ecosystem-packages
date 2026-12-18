@@ -1,0 +1,30 @@
+name: scallops
+blurb: Optical Pooled Screens (OPS) analysis framework
+description: |
+  SCALLOPS (Scalable Library for Optical Pooled Screens) analyzes Optical Pooled
+  Screens (OPS) imaging data at scale. It covers illumination correction,
+  stitching, registration, segmentation, feature extraction, and in situ barcode
+  calling, running locally or distributed via Dask. Images are
+  stored as OME-Zarr and aggregated per-perturbation results as AnnData.
+project_home: https://github.com/Genentech/scallops
+documentation_home: https://scallops.readthedocs.io
+tutorials_home: https://scallops.readthedocs.io/page/example_notebooks.html
+publications:
+  - 10.64898/2026.05.22.727250
+install:
+  pypi: scallops
+primary_category: Imaging
+tags:
+  - imaging
+  - perturbation
+  - segmentation
+  - preprocessing
+  - pipeline
+license: Apache-2.0
+language: Python
+contact:
+  - joshua-gould
+  - bli25
+  - jshleap
+test_command: pip install ".[test]" && pytest -n auto
+category: ecosystem
