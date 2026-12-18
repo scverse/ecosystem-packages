@@ -44,12 +44,16 @@ class ValidationError(Exception):
     pass
 
 
-class RateLimitedError(ValidationError):
-    """A check got rate limited, so it says nothing about the package."""
+class InconclusiveError(ValidationError):
+    """A check got rate limited or a server error, so it says nothing about the package."""
+
+
+def is_inconclusive(status_code: int) -> bool:
+    return status_code == httpx2.codes.TOO_MANY_REQUESTS or httpx2.codes.is_server_error(status_code)
 
 
 def status_error(msg: str, status_code: int) -> ValidationError:
-    return (RateLimitedError if status_code == httpx2.codes.TOO_MANY_REQUESTS else ValidationError)(msg)
+    return (InconclusiveError if is_inconclusive(status_code) else ValidationError)(msg)
 
 
 RE_RTD = re.compile(
@@ -146,7 +150,7 @@ class InventoryChecker(HTTPValidator):
 
     async def __call__(self, candidates: Sequence[str], context: str) -> None:
         """Record the root under which the first reachable candidate `objects.inv` is served."""
-        rate_limited = False
+        inconclusive = False
         for url in candidates:
             try:
                 response = await self.client.head(url)
@@ -160,10 +164,13 @@ class InventoryChecker(HTTPValidator):
                 self.roots[context] = resolved.removesuffix("objects.inv")
                 log.info(f"Validated inventory URL for {context}: {self.roots[context]!r}")
                 return
-            rate_limited |= response.status_code == httpx2.codes.TOO_MANY_REQUESTS
-        if rate_limited:
-            msg = f"inventory:{context}: Rate limited while looking for an inventory at {', '.join(candidates)}."
-            raise RateLimitedError(msg)
+            inconclusive |= is_inconclusive(response.status_code)
+        if inconclusive:
+            msg = (
+                f"inventory:{context}: Rate limited or server error while looking for an inventory at "
+                f"{', '.join(candidates)}."
+            )
+            raise InconclusiveError(msg)
         msg = (
             f"inventory:{context}: No inventory found at {', '.join(candidates)}. "
             "Set `inventory` to the URL your `objects.inv` is served under, or to `null` if there is none."
@@ -445,7 +452,10 @@ class Checker:
     github_token: str | None = None
 
     def __post_init__(self) -> None:
-        self.schema = json.loads(self.schema_file.read_bytes())
+        schema = json.loads(self.schema_file.read_bytes())
+        validator_cls = jsonschema.validators.validator_for(schema)
+        validator_cls.check_schema(schema)
+        self.validator = validator_cls(schema)
         self.core_order_file = self.registry_dir.parent / "core-order.yml"
 
         # Create HTTP client with retry configuration using httpx_retries transport
@@ -501,15 +511,16 @@ class Checker:
     async def check_package(self, meta_file: Path) -> tuple[str, ScverseEcosystemPackages, list[ValidationError]]:
         pkg_id = meta_file.parent.name
         with meta_file.open() as f:
-            tmp_meta = cast("ScverseEcosystemPackages", yaml.load(f, yaml.SafeLoader))
+            raw_meta = yaml.load(f, yaml.SafeLoader)
 
         pkg_errors: list[ValidationError] = []
-        try:
-            jsonschema.validate(tmp_meta, self.schema)
-        except jsonschema.ValidationError as e:
-            msg = f"{pkg_id}: Failed to validate meta.yaml: {e}"
+        for e in sorted(self.validator.iter_errors(raw_meta), key=lambda e: e.json_path):
+            # `str(e)` includes the whole schema and instance.
+            loc = f" at {e.json_path}" if e.path else ""
+            msg = f"{pkg_id}: Failed to validate meta.yaml{loc}: {e.message}"
             log.error(msg, extra={"file": meta_file})
             pkg_errors.append(ValidationError(msg))
+        tmp_meta = cast("ScverseEcosystemPackages", raw_meta)
 
         # Check logo (if available) and make path relative to root of registry
         if "logo" in tmp_meta:
@@ -657,10 +668,10 @@ def main(args: Sequence[str] | None = None) -> None:
     errors, packages = asyncio.run(checker.validate_packages())
     if parsed_args.errors_file is not None:
         with parsed_args.errors_file.open("w") as f:
-            # Rate-limited checks say nothing, so leave them out. A package with only those is left out
-            # entirely, so `comment-pr` doesn't claim it passes.
-            real = {k: [str(e) for e in es if not isinstance(e, RateLimitedError)] for k, es in errors.items()}
-            json.dump({k: es for k, es in real.items() if es or not errors[k]}, f)
+            # Inconclusive checks say nothing, so leave them out. A package with only those gets `null`,
+            # so `comment-pr` doesn't claim it passes.
+            real = {k: [str(e) for e in es if not isinstance(e, InconclusiveError)] for k, es in errors.items()}
+            json.dump({k: es if es or not errors[k] else None for k, es in real.items()}, f)
 
     if any(errors.values()):
         log.error("Validation error occured in at least one package. Exiting.")
