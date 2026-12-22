@@ -1,0 +1,24 @@
+name: infomap
+description: >-
+  Infomap clusters networks by compressing the flow of a random walk with the
+  map equation. infomap.tl.infomap clusters the cells of an AnnData from its
+  neighbour graph and writes Scanpy-style labels to obs and run metadata to uns.
+project_home: https://github.com/mapequation/infomap
+documentation_home: https://mapequation.org/infomap-python-docs/
+tutorials_home: https://mapequation.org/infomap-python-docs/workflows/scanpy.html
+install:
+  pypi: infomap
+license: GPL-3.0-or-later
+language: Python
+primary_category: scRNA-seq
+tags:
+  - clustering
+  - scRNA-seq
+publications:
+  - 10.1073/pnas.0706851105
+contact:
+  - antoneri
+  - danieledler
+test_command: |
+  pip install ".[test]" && pytest test/python/test_anndata.py
+category: ecosystem
