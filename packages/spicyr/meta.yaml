@@ -1,0 +1,26 @@
+name: spicyr
+description: |
+  Tests whether cell types co-localise differently between groups of patients, or with survival, in imaging and
+  spatial transcriptomics data. Patients are the units of the test. The Python version of the Bioconductor package
+  spicyR, with the same C++ core.
+project_home: https://github.com/SydneyBioX/spicyr-py
+documentation_home: https://sydneybiox.github.io/spicyr-py/
+tutorials_home: https://sydneybiox.github.io/spicyr-py/tutorial.html
+publications:
+  - 10.64898/2026.11.17.767438
+  - 10.1093/bioinformatics/btac268
+install:
+  pypi: spicyr
+primary_category: Spatial
+tags:
+  - spatial transcriptomics
+  - spatial proteomics
+  - imaging
+  - compositional analysis
+  - visualization
+license: GPL-2.0-or-later
+language: Python
+contact:
+  - ellispatrick
+test_command: pip install ".[test]" && pytest
+category: ecosystem
