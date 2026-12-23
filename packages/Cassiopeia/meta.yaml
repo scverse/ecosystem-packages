@@ -1,0 +1,29 @@
+name: Cassiopeia
+blurb: Single-cell lineage tracing, from reads to trees
+description: |
+  Cassiopeia is an end-to-end toolkit for single-cell lineage tracing. It processes target-site
+  sequencing reads into character matrices, reconstructs lineage trees and estimates their branch
+  lengths, and simulates lineage tracing data for benchmarking. Since version 3.0.0, it works
+  directly on TreeData objects.
+project_home: https://github.com/YosefLab/Cassiopeia
+documentation_home: https://cassiopeia-lineage.readthedocs.io/
+tutorials_home: https://cassiopeia-lineage.readthedocs.io/page/user_guide.html
+publications:
+  - 10.1186/s13059-020-02000-8
+install:
+  pypi: cassiopeia-lineage
+primary_category: scRNA-seq
+tags:
+  - lineage tracing
+  - scRNA-seq
+  - preprocessing
+  - quality control
+  - benchmarking
+  - pipeline
+license: MIT
+language: Python
+logo: logo.png
+contact:
+  - colganwi
+test_command: pip install ".[test]" && pytest
+category: ecosystem
