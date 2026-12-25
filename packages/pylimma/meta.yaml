@@ -1,0 +1,22 @@
+name: pylimma
+description: >
+  A Python port of R limma for differential expression and abundance analysis, with native support for AnnData objects.
+project_home: https://github.com/john-mulvey/pylimma
+documentation_home: https://pylimma.readthedocs.io
+tutorials_home: https://pylimma.readthedocs.io/
+install:
+  pypi: pylimma
+  conda: conda-forge::pylimma
+license: GPL-3.0-or-later
+language: Python
+primary_category: Proteomics
+tags:
+  - differential expression
+  - bulk RNA-seq
+  - proteomics
+publications:
+  - 10.64898/2026.07.06.736732
+contact:
+  - john-mulvey
+test_command: pip install ".[dev]" && pytest
+category: ecosystem
