@@ -6,11 +6,15 @@ tutorials_home: https://cellpin.readthedocs.io/
 install:
   pypi: cellpin
 license: MIT
+primary_category: Spatial
+language: Python
 tags:
-  - spatial-transcriptomics
-  - single-cell
-  - transcriptome-imputation
-  - label-transfer
+  - spatial transcriptomics
+  - scRNA-seq
+  - denoising
+  - data integration
+  - cell-type annotation
+  - probabilistic modeling
 publications:
   - 10.64898/2026.06.02.729566
 version: 0.1.1
