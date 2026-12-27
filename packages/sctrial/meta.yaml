@@ -1,0 +1,27 @@
+name: sctrial
+description: |
+  sctrial is a Python package for participant-level differential analysis of longitudinal single-cell
+  RNA-seq data from clinical trials and translational studies. It matches the estimand to the study
+  design (difference-in-differences, paired within-participant change or two-group comparison) and adds
+  cluster-robust and wild cluster bootstrap inference, cell-type abundance testing, gene set enrichment
+  and power analysis.
+project_home: https://github.com/TheOmarLab/sctrial
+documentation_home: https://www.omar-lab.com/sctrial/
+tutorials_home: https://www.omar-lab.com/sctrial/tutorials/index.html
+publications:
+  - 10.64898/2026.04.02.716219
+install:
+  pypi: sctrial
+primary_category: scRNA-seq
+tags:
+  - scRNA-seq
+  - differential expression
+  - compositional analysis
+  - functional analysis
+  - visualization
+license: MIT
+language: Python
+contact:
+  - MohamedOmar2020
+test_command: pip install ".[dev,plots,gsea]" && pytest
+category: ecosystem
