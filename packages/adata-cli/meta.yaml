@@ -1,0 +1,25 @@
+name: adata-cli
+description: |
+  A streaming command-line tool to inspect, subset, split, concatenate, recast and convert AnnData .h5ad and .zarr
+  stores larger than memory, and to convert 10x, Visium, Xenium, loom, MuData and other formats to and from AnnData.
+project_home: https://github.com/cellgeni/adata-cli
+documentation_home: https://cellgeni.github.io/adata-cli/
+tutorials_home: https://cellgeni.github.io/adata-cli/getting-started/
+inventory: null
+install:
+  pypi: pyadata-cli
+license: MIT
+language: Python
+contact:
+  - Claptar
+primary_category: Data structures
+tags:
+  - data structures
+  - file formats
+  - interoperability
+  - utilities
+  - scRNA-seq
+  - spatial transcriptomics
+test_command: |
+  pip install ".[dev]" && pytest -m "not integration"
+category: ecosystem
