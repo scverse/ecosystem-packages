@@ -1,0 +1,30 @@
+name: PathVelo
+blurb: Interpretable gene-program dynamics and RNA velocity
+description: |
+  PathVelo models pathway and TF-regulon activities on static scRNA-seq, and infers RNA velocity
+  at both the gene and program levels from splicing or metabolic-labeling data. It also supports
+  velocity pseudotime, multi-batch integration, query-to-reference mapping, and reference-free
+  cell-type annotation.
+project_home: https://github.com/leonardogolinelli/PathVelo
+documentation_home: https://github.com/leonardogolinelli/PathVelo#readme
+tutorials_home: https://github.com/leonardogolinelli/PathVelo/tree/main/tutorials
+inventory: null
+publications:
+  - 10.5281/zenodo.25304639
+install:
+  pypi: pathvelo
+primary_category: scRNA-seq
+tags:
+  - RNA velocity
+  - trajectory inference
+  - pseudotime
+  - functional analysis
+  - data integration
+  - cell-type annotation
+  - probabilistic modeling
+license: MIT
+language: Python
+contact:
+  - leonardogolinelli
+test_command: pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.1" && pip install -e ".[dev]" && pytest -q
+category: ecosystem
