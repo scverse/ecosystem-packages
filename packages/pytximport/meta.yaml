@@ -15,8 +15,5 @@ license: GPL-3.0-only
 language: Python
 contact:
   - maltekuehl
-test_command: |
-  pip install flit poetry && \
-  flit install --deps all && \
-  coverage run -m pytest
+test_command: pip install ".[biocpy,pyarrow]" --group test && pytest
 category: ecosystem
